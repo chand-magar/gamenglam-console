@@ -5,6 +5,7 @@ import { OrderDetailModal } from '../../components/OrderDetailModal';
 import type { Order, OrderStatus } from '../../../../domain/entities/Order';
 import { ORDER_STATUS_MAP } from '../../../../domain/entities/Order';
 import axiosInstance from '../../../../core/api/axiosInstance';
+import { useDebouncedCallback } from '../../../../core/hooks/useDebouncedCallback';
 
 interface OrderStats {
   total_orders:     number;
@@ -28,7 +29,16 @@ const OrderListPage = () => {
 
   const hasFetched    = useRef(false);
   const isFirstFilter = useRef(true);
-  const searchTimer   = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const loadOrders = (query: string) => {
+    fetch({
+      page: 1,
+      limit: 10,
+      order_status: statusFilter as OrderStatus | '',
+      search: query.trim() || undefined,
+    });
+  };
+  const debouncedLoadOrders = useDebouncedCallback(loadOrders);
 
   // Initial load + stats
   useEffect(() => {
@@ -43,15 +53,13 @@ const OrderListPage = () => {
   // Re-fetch when status filter changes
   useEffect(() => {
     if (isFirstFilter.current) { isFirstFilter.current = false; return; }
-    fetch({ page: 1, limit: 10, order_status: statusFilter as OrderStatus | '', search });
+    debouncedLoadOrders.cancel();
+    loadOrders(search);
   }, [statusFilter]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleSearchChange = (value: string) => {
     setSearch(value);
-    if (searchTimer.current) clearTimeout(searchTimer.current);
-    searchTimer.current = setTimeout(() => {
-      fetch({ page: 1, limit: 10, order_status: statusFilter as OrderStatus | '', search: value });
-    }, 300);
+    debouncedLoadOrders.run(value);
   };
 
   const handleView = async (order: Order) => {
@@ -183,6 +191,7 @@ const OrderListPage = () => {
               type="button"
               className="gng-btn-link"
               onClick={() => {
+                debouncedLoadOrders.cancel();
                 setStatusFilter('');
                 setSearch('');
                 fetch({ page: 1, limit: 10 });
@@ -203,6 +212,7 @@ const OrderListPage = () => {
         isLoading={isLoading}
         onView={handleView}
         onPageChange={changePage}
+        emptySubtitle={search.trim() || statusFilter ? 'Try a different order reference or status.' : undefined}
       />
 
       {/* Order Detail Modal */}

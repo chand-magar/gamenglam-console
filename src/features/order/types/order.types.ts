@@ -6,6 +6,7 @@ export interface OrderState {
   page:         number;
   limit:        number;
   totalPages:   number;
+  listRequestId: string | null;
   selectedOrder:    Order | null;
   orderHistory:     OrderStatusHistory[];
   isLoading:        boolean;

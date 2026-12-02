@@ -13,11 +13,13 @@ interface Props {
   isLoading:    boolean;
   onView:       (item: Order) => void;
   onPageChange: (page: number) => void;
+  emptySubtitle?: string;
 }
 
 export const OrderTable = ({
   items, total, page, totalPages, isLoading,
   onView, onPageChange,
+  emptySubtitle = 'Orders will appear here once customers place them.',
 }: Props) => {
 
   const columns: Column<Order>[] = [
@@ -115,7 +117,7 @@ export const OrderTable = ({
     <DataTable<Order>
       columns={columns}
       data={items}
-      rowKey={(row) => row.order_no}
+      rowKey={(row) => row.order_id}
       isLoading={isLoading}
       total={total}
       page={page}
@@ -124,7 +126,7 @@ export const OrderTable = ({
       onPageChange={onPageChange}
       emptyIcon="fa-regular fa-bag-shopping"
       emptyTitle="No orders found"
-      emptySubtitle="Orders will appear here once customers place them."
+      emptySubtitle={emptySubtitle}
     />
   );
 };

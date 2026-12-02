@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { RichTextEditor } from '../../../../shared/components/RichTextEditor';
 import { z } from 'zod';
 import dayjs from 'dayjs';
+import { useDebouncedCallback } from '../../../../core/hooks/useDebouncedCallback';
 import { useNewsletter } from '../../hooks/useNewsletter';
 import { DataTable } from '../../../../shared/components/DataTable';
 import type { Column } from '../../../../shared/components/DataTable';
@@ -53,6 +54,18 @@ const NewsletterPage = () => {
   const [deleteItem,  setDeleteItem]  = useState<Subscriber | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
   const [subSearch,   setSubSearch]   = useState('');
+  const [activeOnly,  setActiveOnly]  = useState(false);
+
+  const loadSubscribers = (query: string, onlyActive: boolean) => {
+    fetchSubscribers({
+      page: 1,
+      limit: 10,
+      search: query.trim() || undefined,
+      status: onlyActive ? 'A' : undefined,
+    });
+  };
+  const debouncedLoadSubscribers = useDebouncedCallback(loadSubscribers);
+  const isFilteringSubscribers = subSearch.trim() !== '' || activeOnly;
 
   const hasFetched = useRef(false);
   useEffect(() => {
@@ -451,21 +464,30 @@ const NewsletterPage = () => {
                     value={subSearch}
                     onChange={(e) => {
                       setSubSearch(e.target.value);
-                      fetchSubscribers({ page: 1, limit: 10, search: e.target.value || undefined });
+                      debouncedLoadSubscribers.run(e.target.value, activeOnly);
                     }}
                   />
                 </div>
                 <button
                   type="button"
                   className="gng-btn-secondary"
-                  onClick={() => fetchSubscribers({ page: 1, limit: 10, status: 'A' })}
+                  onClick={() => {
+                    debouncedLoadSubscribers.cancel();
+                    setActiveOnly(true);
+                    loadSubscribers(subSearch, true);
+                  }}
                 >
                   <i className="fa-solid fa-filter" /> Active
                 </button>
                 <button
                   type="button"
                   className="gng-btn-secondary"
-                  onClick={() => { setSubSearch(''); fetchSubscribers({ page: 1, limit: 10 }); }}
+                  onClick={() => {
+                    debouncedLoadSubscribers.cancel();
+                    setSubSearch('');
+                    setActiveOnly(false);
+                    loadSubscribers('', false);
+                  }}
                 >
                   <i className="fa-solid fa-rotate" />
                 </button>
@@ -483,8 +505,10 @@ const NewsletterPage = () => {
               totalPages={subscriberPages}
               onPageChange={changeSubscriberPage}
               emptyIcon="fa-solid fa-users"
-              emptyTitle="No subscribers yet"
-              emptySubtitle="Add subscribers manually or wait for customers to sign up from the store."
+              emptyTitle={isFilteringSubscribers ? 'No subscribers found' : 'No subscribers yet'}
+              emptySubtitle={isFilteringSubscribers
+                ? 'Try a different email, name or filter.'
+                : 'Add subscribers manually or wait for customers to sign up from the store.'}
             />
           </div>
         </>

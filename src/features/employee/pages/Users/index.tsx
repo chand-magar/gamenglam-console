@@ -1,9 +1,10 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useUsers } from '../../hooks/useUsers';
 import { useRoles } from '../../hooks/useRoles';
 import { UserTable } from '../../components/UserTable';
 import { UserFormModal } from '../../components/UserFormModal';
 import type { User } from '../../../../domain/entities/User';
+import { matchesSearch, normalizeSearch } from '../../../../core/utils/search';
 import type { CreateUserFormValues, UpdateUserFormValues } from '../../schemas/user.schemas';
 
 interface Props {
@@ -22,6 +23,21 @@ export const UserListPage = ({ embedded = false }: Props) => {
   const [modalOpen,  setModalOpen]  = useState(false);
   const [editItem,   setEditItem]   = useState<User | null>(null);
   const [deleteItem, setDeleteItem] = useState<User | null>(null);
+  const [search,     setSearch]     = useState('');
+
+  const searchTerm  = normalizeSearch(search);
+  const isSearching = searchTerm !== '';
+
+  // This API returns every record and has no search parameter.
+  const visibleItems = useMemo(
+    () => (searchTerm
+      ? items.filter(((u) => matchesSearch(searchTerm, [
+          u.user_fullname, u.email_id, u.mobile_no,
+          roles.find((r) => r.role_no === u.role_no)?.role_name,
+        ])))
+      : items),
+    [items, roles, searchTerm],
+  );
 
   const hasFetched = useRef(false);
 
@@ -135,7 +151,14 @@ export const UserListPage = ({ embedded = false }: Props) => {
         <div className="gng-toolbar-left">
           <div className="gng-search-wrapper">
             <i className="fa-solid fa-magnifying-glass" />
-            <input type="text" placeholder="Search users..." className="gng-search-input" />
+            <input
+              type="text"
+              placeholder="Search users..."
+              aria-label="Search users by name, email, mobile or role"
+              className="gng-search-input"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
           </div>
           <select className="gng-filter-select">
             <option value="">All Roles</option>
@@ -155,11 +178,12 @@ export const UserListPage = ({ embedded = false }: Props) => {
       </div>
 
       <UserTable
-        items={items}
+        items={visibleItems}
         roles={roles}
-        total={total}
-        page={page}
-        totalPages={totalPages}
+        total={isSearching ? visibleItems.length : total}
+        page={isSearching ? 1 : page}
+        totalPages={isSearching ? 1 : totalPages}
+        emptySubtitle={isSearching ? 'Try a different name, email, mobile or role.' : undefined}
         isLoading={isLoading}
         onEdit={handleOpenEdit}
         onDelete={setDeleteItem}

@@ -13,6 +13,7 @@ interface Props {
   onEdit:       (item: Category) => void;
   onDelete:     (item: Category) => void;
   onPageChange: (page: number) => void;
+  emptySubtitle?: string;
 }
 
 const STATUS_MAP: Record<string, { label: string; cls: string; icon: string }> = {
@@ -34,6 +35,7 @@ const StatusBadge = ({ status }: { status: string }) => {
 export const CategoryTable = ({
   items, total, page, totalPages, isLoading,
   onEdit, onDelete, onPageChange,
+  emptySubtitle = 'Create your first category to get started.',
 }: Props) => {
 
   const columns: Column<Category>[] = [
@@ -118,7 +120,7 @@ export const CategoryTable = ({
     <DataTable<Category>
       columns={columns}
       data={items}
-      rowKey={(row) => row.category_no}
+      rowKey={(row) => row.category_id}
       isLoading={isLoading}
       total={total}
       page={page}
@@ -127,7 +129,7 @@ export const CategoryTable = ({
       onPageChange={onPageChange}
       emptyIcon="fa-regular fa-folder-open"
       emptyTitle="No categories found"
-      emptySubtitle="Create your first category to get started."
+      emptySubtitle={emptySubtitle}
     />
   );
 };

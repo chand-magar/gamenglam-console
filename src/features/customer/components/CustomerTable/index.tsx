@@ -12,6 +12,7 @@ interface Props {
   isLoading:    boolean;
   onDelete:     (item: Customer) => void;
   onPageChange: (page: number) => void;
+  emptySubtitle?: string;
 }
 
 const STATUS_MAP: Record<string, { label: string; cls: string; icon: string }> = {
@@ -33,6 +34,7 @@ const StatusBadge = ({ status }: { status: string }) => {
 export const CustomerTable = ({
   items, total, page, totalPages, isLoading,
   onDelete, onPageChange,
+  emptySubtitle = 'Customers will appear here once they register.',
 }: Props) => {
 
   const columns: Column<Customer>[] = [
@@ -121,7 +123,7 @@ export const CustomerTable = ({
     <DataTable<Customer>
       columns={columns}
       data={items}
-      rowKey={(row) => row.customer_no}
+      rowKey={(row) => row.customer_id}
       isLoading={isLoading}
       total={total}
       page={page}
@@ -130,7 +132,7 @@ export const CustomerTable = ({
       onPageChange={onPageChange}
       emptyIcon="fa-regular fa-user"
       emptyTitle="No customers found"
-      emptySubtitle="Customers will appear here once they register."
+      emptySubtitle={emptySubtitle}
     />
   );
 };

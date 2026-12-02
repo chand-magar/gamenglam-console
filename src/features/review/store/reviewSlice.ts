@@ -24,7 +24,7 @@ export const deleteReviewThunk = createAsyncThunk(
 
 const initialState: ReviewState = {
   items: [], total: 0, page: 1, limit: 10, totalPages: 0,
-  isLoading: false, isSubmitting: false, error: null,
+  listRequestId: null, isLoading: false, isSubmitting: false, error: null,
 };
 
 const reviewSlice = createSlice({
@@ -36,8 +36,9 @@ const reviewSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      .addCase(fetchReviewsThunk.pending,   (state) => { state.isLoading = true; state.error = null; })
-      .addCase(fetchReviewsThunk.fulfilled, (state, { payload }) => {
+      .addCase(fetchReviewsThunk.pending,   (state, { meta }) => { state.listRequestId = meta.requestId; state.isLoading = true; state.error = null; })
+      .addCase(fetchReviewsThunk.fulfilled, (state, { payload, meta }) => {
+        if (state.listRequestId !== meta.requestId) return;
         state.isLoading  = false;
         state.items      = Array.isArray(payload?.items) ? payload.items : [];
         state.total      = payload?.total      ?? 0;
@@ -45,7 +46,7 @@ const reviewSlice = createSlice({
         state.limit      = payload?.limit      ?? 10;
         state.totalPages = payload?.totalPages ?? 0;
       })
-      .addCase(fetchReviewsThunk.rejected,  (state, { payload }) => { state.isLoading = false; state.error = payload as string; state.items = []; })
+      .addCase(fetchReviewsThunk.rejected,  (state, { payload, meta }) => { if (state.listRequestId !== meta.requestId) return; state.isLoading = false; state.error = payload as string; state.items = []; })
 
       .addCase(deleteReviewThunk.pending,   (state) => { state.isSubmitting = true; state.error = null; })
       .addCase(deleteReviewThunk.fulfilled, (state, { payload }) => {

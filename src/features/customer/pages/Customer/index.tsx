@@ -1,7 +1,8 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useCustomers } from '../../hooks/useCustomers';
 import { CustomerTable } from '../../components/CustomerTable';
 import type { Customer } from '../../../../domain/entities/Customer';
+import { matchesSearch, normalizeSearch } from '../../../../core/utils/search';
 
 const CustomerListPage = () => {
   const {
@@ -11,8 +12,21 @@ const CustomerListPage = () => {
   } = useCustomers();
 
   const [deleteItem,   setDeleteItem]   = useState<Customer | null>(null);
-  const [searchQuery,  setSearchQuery]  = useState('');
+  const [search,       setSearch]       = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+
+  const searchTerm  = normalizeSearch(search);
+  const isSearching = searchTerm !== '';
+
+  // This API returns every record and has no search parameter.
+  const visibleItems = useMemo(
+    () => (searchTerm
+      ? items.filter(((c) => matchesSearch(searchTerm, [
+          `${c.first_name} ${c.last_name}`, c.email_id, c.mobile_no,
+        ])))
+      : items),
+    [items, searchTerm],
+  );
 
   const hasFetched    = useRef(false);
   const isFirstFilter = useRef(true);
@@ -119,9 +133,10 @@ const CustomerListPage = () => {
             <input
               type="text"
               placeholder="Search customers..."
+              aria-label="Search customers by name, email or mobile"
               className="gng-search-input"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
             />
           </div>
           <select
@@ -143,10 +158,11 @@ const CustomerListPage = () => {
 
       {/* Table */}
       <CustomerTable
-        items={items}
-        total={total}
-        page={page}
-        totalPages={totalPages}
+        items={visibleItems}
+        total={isSearching ? visibleItems.length : total}
+        page={isSearching ? 1 : page}
+        totalPages={isSearching ? 1 : totalPages}
+        emptySubtitle={isSearching ? 'Try a different name, email or mobile.' : undefined}
         isLoading={isLoading}
         onDelete={setDeleteItem}
         onPageChange={changePage}

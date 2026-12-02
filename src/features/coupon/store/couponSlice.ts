@@ -48,7 +48,7 @@ export const deleteCouponThunk = createAsyncThunk(
 
 const initialState: CouponState = {
   items: [], total: 0, page: 1, limit: 10, totalPages: 0,
-  isLoading: false, isSubmitting: false, error: null,
+  listRequestId: null, isLoading: false, isSubmitting: false, error: null,
 };
 
 const couponSlice = createSlice({
@@ -60,8 +60,9 @@ const couponSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      .addCase(fetchCouponsThunk.pending,   (state) => { state.isLoading = true; state.error = null; })
-      .addCase(fetchCouponsThunk.fulfilled, (state, { payload }) => {
+      .addCase(fetchCouponsThunk.pending,   (state, { meta }) => { state.listRequestId = meta.requestId; state.isLoading = true; state.error = null; })
+      .addCase(fetchCouponsThunk.fulfilled, (state, { payload, meta }) => {
+        if (state.listRequestId !== meta.requestId) return;
         state.isLoading  = false;
         state.items      = Array.isArray(payload?.items) ? payload.items : [];
         state.total      = payload?.total      ?? 0;
@@ -69,7 +70,7 @@ const couponSlice = createSlice({
         state.limit      = payload?.limit      ?? 10;
         state.totalPages = payload?.totalPages ?? 0;
       })
-      .addCase(fetchCouponsThunk.rejected,  (state, { payload }) => { state.isLoading = false; state.error = payload as string; state.items = []; })
+      .addCase(fetchCouponsThunk.rejected,  (state, { payload, meta }) => { if (state.listRequestId !== meta.requestId) return; state.isLoading = false; state.error = payload as string; state.items = []; })
 
       .addCase(createCouponThunk.pending,   (state) => { state.isSubmitting = true; state.error = null; })
       .addCase(createCouponThunk.fulfilled, (state, { payload }) => {

@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { ChangeEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Modal } from '../../../../shared/components/Modal';
@@ -9,11 +10,14 @@ import styles from './index.module.css';
 interface Props {
   open:         boolean;
   onClose:      () => void;
-  onSubmit:     (values: CategoryFormValues) => Promise<void>;
+  onSubmit:     (values: CategoryFormValues, pendingImage: File | null) => Promise<void>;
   categories:   Category[];
   editItem?:    Category | null;
   isSubmitting: boolean;
 }
+
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const MAX_IMAGE_SIZE      = 5 * 1024 * 1024;
 
 export const CategoryFormModal = ({
   open, onClose, onSubmit, categories, editItem, isSubmitting,
@@ -33,8 +37,27 @@ export const CategoryFormModal = ({
 
   const nameValue = watch('category_name');
 
+  const [pendingImage, setPendingImage] = useState<File | null>(null);
+  const [previewUrl,   setPreviewUrl]   = useState<string | null>(null);
+  const [imageError,   setImageError]   = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const displayedImage = previewUrl ?? editItem?.image_url ?? null;
+
+  useEffect(() => {
+    if (!pendingImage) {
+      setPreviewUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(pendingImage);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [pendingImage]);
+
   useEffect(() => {
     if (!open) return;
+    setPendingImage(null);
+    setImageError(null);
     if (editItem) {
       reset({
         category_name: editItem.category_name,
@@ -56,9 +79,28 @@ export const CategoryFormModal = ({
     setValue('slug', slug, { shouldValidate: true });
   };
 
+  const handleImageChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // lets the same file be picked again after clearing
+    if (!file) return;
+
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+      setImageError('Please choose a JPG, PNG or WebP image.');
+      return;
+    }
+    if (file.size > MAX_IMAGE_SIZE) {
+      setImageError('Image must be 5MB or smaller.');
+      return;
+    }
+
+    setImageError(null);
+    setPendingImage(file);
+  };
+
   const handleFormSubmit = async (values: CategoryFormValues) => {
-    await onSubmit(values);
+    await onSubmit(values, pendingImage);
     reset();
+    setPendingImage(null);
   };
 
   return (
@@ -161,6 +203,52 @@ export const CategoryFormModal = ({
             placeholder="Optional description..."
             className="gng-textarea"
           />
+        </div>
+
+        {/* Image */}
+        <div className="gng-field">
+          <label className="gng-label" htmlFor="category_image">Category Image</label>
+          <button
+            type="button"
+            className={styles.imageUpload}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            {displayedImage ? (
+              <img src={displayedImage} alt="" className={styles.imagePreview} />
+            ) : (
+              <span className={styles.imagePlaceholder}>
+                <i className="fa-solid fa-cloud-arrow-up" />
+              </span>
+            )}
+            <span className={styles.imageInfo}>
+              <span className={styles.imageTitle}>
+                {pendingImage?.name ?? (displayedImage ? 'Replace image' : 'Upload image')}
+              </span>
+              <span className={styles.imageSubtitle}>JPG, PNG or WebP, up to 5MB</span>
+            </span>
+          </button>
+          <input
+            ref={fileInputRef}
+            id="category_image"
+            type="file"
+            accept={ALLOWED_IMAGE_TYPES.join(',')}
+            className={styles.fileInput}
+            onChange={handleImageChange}
+          />
+          {pendingImage && (
+            <button
+              type="button"
+              className={styles.clearImage}
+              onClick={() => setPendingImage(null)}
+            >
+              <i className="fa-solid fa-xmark" /> Clear selected file
+            </button>
+          )}
+          {imageError && (
+            <p className="gng-error-text">
+              <i className="fa-solid fa-circle-exclamation" /> {imageError}
+            </p>
+          )}
         </div>
       </div>
     </Modal>

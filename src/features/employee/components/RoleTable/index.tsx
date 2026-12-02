@@ -12,6 +12,7 @@ interface Props {
   onEdit:       (item: Role) => void;
   onDelete:     (item: Role) => void;
   onPageChange: (page: number) => void;
+  emptySubtitle?: string;
 }
 
 const STATUS_MAP: Record<string, { label: string; cls: string }> = {
@@ -23,6 +24,7 @@ const STATUS_MAP: Record<string, { label: string; cls: string }> = {
 export const RoleTable = ({
   items, total, page, totalPages, isLoading,
   onEdit, onDelete, onPageChange,
+  emptySubtitle = 'Create your first role to assign permissions.',
 }: Props) => {
 
   const columns: Column<Role>[] = [
@@ -132,7 +134,7 @@ export const RoleTable = ({
       onPageChange={onPageChange}
       emptyIcon="fa-regular fa-id-badge"
       emptyTitle="No roles found"
-      emptySubtitle="Create your first role to assign permissions."
+      emptySubtitle={emptySubtitle}
     />
   );
 };

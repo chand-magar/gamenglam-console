@@ -15,6 +15,7 @@ interface Props {
   onEdit:       (item: Attribute) => void;
   onDelete:     (item: Attribute) => void;
   onPageChange: (page: number) => void;
+  emptySubtitle?: string;
 }
 
 const TYPE_CONFIG: Record<string, { label: string; cls: string }> = {
@@ -34,6 +35,7 @@ const BoolIcon = ({ value }: { value: boolean }) =>
 export const AttributeTable = ({
   items, categories, total, page, totalPages, isLoading,
   onEdit, onDelete, onPageChange,
+  emptySubtitle = 'Create your first attribute to configure product variations.',
 }: Props) => {
   const navigate = useNavigate();
   const categoryMap = Object.fromEntries(categories.map((c) => [c.category_id, c.category_name]));
@@ -142,7 +144,7 @@ export const AttributeTable = ({
     <DataTable<Attribute>
       columns={columns}
       data={items}
-      rowKey={(row) => row.attribute_no}
+      rowKey={(row) => row.attribute_id}
       isLoading={isLoading}
       total={total}
       page={page}
@@ -151,7 +153,7 @@ export const AttributeTable = ({
       onPageChange={onPageChange}
       emptyIcon="fa-regular fa-sliders"
       emptyTitle="No attributes found"
-      emptySubtitle="Create your first attribute to configure product variations."
+      emptySubtitle={emptySubtitle}
     />
   );
 };

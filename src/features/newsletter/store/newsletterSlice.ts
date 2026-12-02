@@ -56,6 +56,7 @@ export const sendCampaignThunk = createAsyncThunk(
 const initialState: NewsletterState = {
   subscribers: [], subscriberTotal: 0, subscriberPage: 1, subscriberLimit: 10, subscriberPages: 0,
   campaigns:   [], campaignTotal:   0, campaignPage:   1, campaignPages:   0,
+  subscriberRequestId: null,
   isLoading: false, isSubmitting: false, isSending: false, error: null,
 };
 
@@ -68,8 +69,9 @@ const newsletterSlice = createSlice({
   extraReducers: (builder) => {
     builder
       // fetch subscribers
-      .addCase(fetchSubscribersThunk.pending,   (s) => { s.isLoading = true; s.error = null; })
-      .addCase(fetchSubscribersThunk.fulfilled, (s, { payload }) => {
+      .addCase(fetchSubscribersThunk.pending,   (s, { meta }) => { s.subscriberRequestId = meta.requestId; s.isLoading = true; s.error = null; })
+      .addCase(fetchSubscribersThunk.fulfilled, (s, { payload, meta }) => {
+        if (s.subscriberRequestId !== meta.requestId) return;
         s.isLoading        = false;
         s.subscribers      = Array.isArray(payload?.items) ? payload.items : [];
         s.subscriberTotal  = payload?.total      ?? 0;
@@ -77,7 +79,7 @@ const newsletterSlice = createSlice({
         s.subscriberLimit  = payload?.limit      ?? 10;
         s.subscriberPages  = payload?.totalPages ?? 0;
       })
-      .addCase(fetchSubscribersThunk.rejected,  (s, { payload }) => { s.isLoading = false; s.error = payload as string; })
+      .addCase(fetchSubscribersThunk.rejected,  (s, { payload, meta }) => { if (s.subscriberRequestId !== meta.requestId) return; s.isLoading = false; s.error = payload as string; })
 
       // add subscriber
       .addCase(addSubscriberThunk.pending,   (s) => { s.isSubmitting = true; s.error = null; })

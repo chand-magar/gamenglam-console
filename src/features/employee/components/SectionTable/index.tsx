@@ -12,6 +12,7 @@ interface Props {
   onEdit:       (item: Section) => void;
   onDelete:     (item: Section) => void;
   onPageChange: (page: number) => void;
+  emptySubtitle?: string;
 }
 
 const STATUS_MAP: Record<string, { label: string; cls: string }> = {
@@ -23,6 +24,7 @@ const STATUS_MAP: Record<string, { label: string; cls: string }> = {
 export const SectionTable = ({
   items, total, page, totalPages, isLoading,
   onEdit, onDelete, onPageChange,
+  emptySubtitle = 'Create your first section to get started.',
 }: Props) => {
 
   const columns: Column<Section>[] = [
@@ -124,7 +126,7 @@ export const SectionTable = ({
       onPageChange={onPageChange}
       emptyIcon="fa-regular fa-rectangle-list"
       emptyTitle="No sections found"
-      emptySubtitle="Create your first section to get started."
+      emptySubtitle={emptySubtitle}
     />
   );
 };

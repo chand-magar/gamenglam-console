@@ -7,6 +7,7 @@ export interface NewsletterState {
   subscriberPage:     number;
   subscriberLimit:    number;
   subscriberPages:    number;
+  subscriberRequestId: string | null;
   // campaigns
   campaigns:          Campaign[];
   campaignTotal:      number;

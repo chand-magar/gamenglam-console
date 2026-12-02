@@ -26,7 +26,7 @@ export class CategoryRepository implements ICategoryRepository {
     };
   }
 
-  async getById(id: number): Promise<Category> {
+  async getById(id: string): Promise<Category> {
     const { data } = await axiosInstance.get<ApiResponse<Category>>(
       `/categories/${id}`,
     );
@@ -48,7 +48,7 @@ export class CategoryRepository implements ICategoryRepository {
     return data.data;
   }
 
-  async update(id: number, payload: UpdateCategoryPayload): Promise<Category> {
+  async update(id: string, payload: UpdateCategoryPayload): Promise<Category> {
     const body: Record<string, unknown> = {};
 
     if (payload.category_name !== undefined) body.category_name = payload.category_name;
@@ -63,7 +63,18 @@ export class CategoryRepository implements ICategoryRepository {
     return data.data;
   }
 
-  async delete(id: number): Promise<void> {
+  async uploadImage(id: string, file: File): Promise<Category> {
+    const form = new FormData();
+    form.append('image', file);
+
+    const { data } = await axiosInstance.post<ApiResponse<Category>>(
+      `/categories/${id}/image`,
+      form,
+    );
+    return data.data;
+  }
+
+  async delete(id: string): Promise<void> {
     await axiosInstance.delete(`/categories/${id}`);
   }
 }

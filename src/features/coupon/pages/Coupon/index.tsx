@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import dayjs from 'dayjs';
+import { useDebouncedCallback } from '../../../../core/hooks/useDebouncedCallback';
 import { useCoupons } from '../../hooks/useCoupons';
 import { CouponTable } from '../../components/CouponTable';
 import { CouponFormModal } from '../../components/CouponFormModal';
@@ -17,6 +18,7 @@ const CouponPage = () => {
   const [editItem,   setEditItem]   = useState<Coupon | null>(null);
   const [deleteItem, setDeleteItem] = useState<Coupon | null>(null);
   const [search,     setSearch]     = useState('');
+  const [activeOnly, setActiveOnly] = useState(false);
 
   const hasFetched = useRef(false);
 
@@ -26,9 +28,32 @@ const CouponPage = () => {
     fetch({ page: 1, limit: 10 });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const loadCoupons = (query: string, onlyActive: boolean) => {
+    fetch({
+      page: 1,
+      limit: 10,
+      search: query.trim() || undefined,
+      status: onlyActive ? 'A' : undefined,
+    });
+  };
+  const debouncedLoadCoupons = useDebouncedCallback(loadCoupons);
+
   const handleSearch = (q: string) => {
     setSearch(q);
-    fetch({ page: 1, limit: 10, search: q });
+    debouncedLoadCoupons.run(q, activeOnly);
+  };
+
+  const handleActiveOnly = () => {
+    debouncedLoadCoupons.cancel();
+    setActiveOnly(true);
+    loadCoupons(search, true);
+  };
+
+  const handleReset = () => {
+    debouncedLoadCoupons.cancel();
+    setSearch('');
+    setActiveOnly(false);
+    loadCoupons('', false);
   };
 
   const handleOpenCreate = () => { setEditItem(null); setModalOpen(true); };
@@ -162,10 +187,10 @@ const CouponPage = () => {
           </div>
         </div>
         <div className="gng-toolbar-right">
-          <button type="button" className="gng-btn-secondary" onClick={() => fetch({ page: 1, limit: 10, status: 'A' })}>
+          <button type="button" className="gng-btn-secondary" onClick={handleActiveOnly}>
             <i className="fa-solid fa-filter" /> Active Only
           </button>
-          <button type="button" className="gng-btn-secondary" onClick={() => fetch({ page: 1, limit: 10 })}>
+          <button type="button" className="gng-btn-secondary" onClick={handleReset}>
             <i className="fa-solid fa-rotate" /> Reset
           </button>
         </div>
@@ -181,6 +206,7 @@ const CouponPage = () => {
         onEdit={handleOpenEdit}
         onDelete={setDeleteItem}
         onPageChange={changePage}
+        emptySubtitle={search.trim() || activeOnly ? 'Try a different code or description.' : undefined}
       />
 
       {/* Form Modal */}

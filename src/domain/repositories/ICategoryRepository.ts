@@ -25,8 +25,9 @@ export interface UpdateCategoryPayload {
 
 export interface ICategoryRepository {
   getAll(filters?: CategoryFilters): Promise<PaginatedResponse<Category>>;
-  getById(id: number): Promise<Category>;
+  getById(id: string): Promise<Category>;
   create(payload: CreateCategoryPayload): Promise<Category>;
-  update(id: number, payload: UpdateCategoryPayload): Promise<Category>;
-  delete(id: number): Promise<void>;
+  update(id: string, payload: UpdateCategoryPayload): Promise<Category>;
+  uploadImage(id: string, file: File): Promise<Category>;
+  delete(id: string): Promise<void>;
 }

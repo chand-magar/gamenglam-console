@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
+import axios from 'axios';
 import { CategoryRepository } from '../../../infrastructure/repositories/CategoryRepository';
 import type { CategoryState } from '../types/category.types';
 import type {
@@ -27,7 +28,7 @@ export const fetchCategoriesThunk = createAsyncThunk(
 
 export const fetchCategoryByIdThunk = createAsyncThunk(
   'categories/fetchById',
-  async (id: number, { rejectWithValue }) => {
+  async (id: string, { rejectWithValue }) => {
     try {
       return await repo.getById(id);
     } catch (err: unknown) {
@@ -54,7 +55,7 @@ export const createCategoryThunk = createAsyncThunk(
 export const updateCategoryThunk = createAsyncThunk(
   'categories/update',
   async (
-    { id, payload }: { id: number; payload: UpdateCategoryPayload },
+    { id, payload }: { id: string; payload: UpdateCategoryPayload },
     { rejectWithValue },
   ) => {
     try {
@@ -67,12 +68,26 @@ export const updateCategoryThunk = createAsyncThunk(
   },
 );
 
+export const uploadCategoryImageThunk = createAsyncThunk(
+  'categories/uploadImage',
+  async ({ id, file }: { id: string; file: File }, { rejectWithValue }) => {
+    try {
+      return await repo.uploadImage(id, file);
+    } catch (err: unknown) {
+      const reason = axios.isAxiosError<{ error?: string }>(err)
+        ? err.response?.data?.error ?? err.message
+        : 'Please try again.';
+      return rejectWithValue(`Category saved, but the image upload failed: ${reason}`);
+    }
+  },
+);
+
 export const deleteCategoryThunk = createAsyncThunk(
   'categories/delete',
-  async (id: number, { rejectWithValue }) => {
+  async (id: string, { rejectWithValue }) => {
     try {
       await repo.delete(id);
-      return id; // return deleted category_no for state removal
+      return id; // return deleted category_id for state removal
     } catch (err: unknown) {
       return rejectWithValue(
         err instanceof Error ? err.message : 'Failed to delete category',
@@ -175,12 +190,31 @@ const categorySlice = createSlice({
         state.isSubmitting = false;
         if (payload) {
           const idx = state.items.findIndex(
-            (c) => c.category_no === payload.category_no,
+            (c) => c.category_id === payload.category_id,
           );
           if (idx !== -1) state.items[idx] = payload;
         }
       })
       .addCase(updateCategoryThunk.rejected, (state, { payload }) => {
+        state.isSubmitting = false;
+        state.error        = payload as string;
+      })
+
+      // ── Upload Image ────────────────────────────────────
+      .addCase(uploadCategoryImageThunk.pending, (state) => {
+        state.isSubmitting = true;
+        state.error        = null;
+      })
+      .addCase(uploadCategoryImageThunk.fulfilled, (state, { payload }) => {
+        state.isSubmitting = false;
+        if (payload) {
+          const idx = state.items.findIndex(
+            (c) => c.category_id === payload.category_id,
+          );
+          if (idx !== -1) state.items[idx] = payload;
+        }
+      })
+      .addCase(uploadCategoryImageThunk.rejected, (state, { payload }) => {
         state.isSubmitting = false;
         state.error        = payload as string;
       })
@@ -193,7 +227,7 @@ const categorySlice = createSlice({
       .addCase(deleteCategoryThunk.fulfilled, (state, { payload }) => {
         state.isSubmitting = false;
         state.items        = state.items.filter(
-          (c) => c.category_no !== payload,
+          (c) => c.category_id !== payload,
         );
         state.total = Math.max(0, state.total - 1);
       })

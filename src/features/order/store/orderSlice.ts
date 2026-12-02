@@ -55,6 +55,7 @@ const initialState: OrderState = {
   totalPages:      0,
   selectedOrder:   null,
   orderHistory:    [],
+  listRequestId:   null,
   isLoading:       false,
   isDetailLoading: false,
   isSubmitting:    false,
@@ -71,8 +72,9 @@ const orderSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      .addCase(fetchOrdersThunk.pending,   (state) => { state.isLoading = true;  state.error = null; })
-      .addCase(fetchOrdersThunk.fulfilled, (state, { payload }) => {
+      .addCase(fetchOrdersThunk.pending,   (state, { meta }) => { state.listRequestId = meta.requestId; state.isLoading = true; state.error = null; })
+      .addCase(fetchOrdersThunk.fulfilled, (state, { payload, meta }) => {
+        if (state.listRequestId !== meta.requestId) return;
         state.isLoading  = false;
         state.items      = Array.isArray(payload?.items) ? payload.items : [];
         state.total      = payload?.total      ?? 0;
@@ -80,7 +82,8 @@ const orderSlice = createSlice({
         state.limit      = payload?.limit      ?? 10;
         state.totalPages = payload?.totalPages ?? 0;
       })
-      .addCase(fetchOrdersThunk.rejected,  (state, { payload }) => {
+      .addCase(fetchOrdersThunk.rejected,  (state, { payload, meta }) => {
+        if (state.listRequestId !== meta.requestId) return;
         state.isLoading = false; state.error = payload as string; state.items = [];
       })
 

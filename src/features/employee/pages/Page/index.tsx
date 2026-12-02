@@ -1,9 +1,10 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { usePages } from '../../hooks/usePages';
 import { useSections } from '../../hooks/useSections';
 import { PageTable } from '../../components/PageTable';
 import { PageFormModal } from '../../components/PageFormModal';
 import type { Page } from '../../../../domain/entities/Page';
+import { matchesSearch, normalizeSearch } from '../../../../core/utils/search';
 import type { PageFormValues } from '../../schemas/page.schemas';
 
 interface Props {
@@ -22,6 +23,21 @@ export const PageListPage = ({ embedded = false }: Props) => {
   const [modalOpen,  setModalOpen]  = useState(false);
   const [editItem,   setEditItem]   = useState<Page | null>(null);
   const [deleteItem, setDeleteItem] = useState<Page | null>(null);
+  const [search,     setSearch]     = useState('');
+
+  const searchTerm  = normalizeSearch(search);
+  const isSearching = searchTerm !== '';
+
+  // This API returns every record and has no search parameter.
+  const visibleItems = useMemo(
+    () => (searchTerm
+      ? items.filter(((p) => matchesSearch(searchTerm, [
+          p.page_name, p.page_path,
+          sections.find((s) => s.section_no === p.section_no)?.section_name,
+        ])))
+      : items),
+    [items, sections, searchTerm],
+  );
 
   const hasFetched = useRef(false);
 
@@ -130,7 +146,14 @@ export const PageListPage = ({ embedded = false }: Props) => {
         <div className="gng-toolbar-left">
           <div className="gng-search-wrapper">
             <i className="fa-solid fa-magnifying-glass" />
-            <input type="text" placeholder="Search pages..." className="gng-search-input" />
+            <input
+              type="text"
+              placeholder="Search pages..."
+              aria-label="Search pages by name, path or section"
+              className="gng-search-input"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
           </div>
           <select className="gng-filter-select">
             <option value="">All Sections</option>
@@ -147,11 +170,12 @@ export const PageListPage = ({ embedded = false }: Props) => {
       </div>
 
       <PageTable
-        items={items}
+        items={visibleItems}
         sections={sections}
-        total={total}
-        page={page}
-        totalPages={totalPages}
+        total={isSearching ? visibleItems.length : total}
+        page={isSearching ? 1 : page}
+        totalPages={isSearching ? 1 : totalPages}
+        emptySubtitle={isSearching ? 'Try a different name, path or section.' : undefined}
         isLoading={isLoading}
         onEdit={handleOpenEdit}
         onDelete={setDeleteItem}

@@ -1,8 +1,9 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useSections } from '../../hooks/useSections';
 import { SectionTable } from '../../components/SectionTable';
 import { SectionFormModal } from '../../components/SectionFormModal';
 import type { Section } from '../../../../domain/entities/Section';
+import { matchesSearch, normalizeSearch } from '../../../../core/utils/search';
 import type { SectionFormValues } from '../../schemas/section.schemas';
 
 interface Props {
@@ -19,6 +20,18 @@ export const SectionListPage = ({ embedded = false }: Props) => {
   const [modalOpen,  setModalOpen]  = useState(false);
   const [editItem,   setEditItem]   = useState<Section | null>(null);
   const [deleteItem, setDeleteItem] = useState<Section | null>(null);
+  const [search,     setSearch]     = useState('');
+
+  const searchTerm  = normalizeSearch(search);
+  const isSearching = searchTerm !== '';
+
+  // This API returns every record and has no search parameter.
+  const visibleItems = useMemo(
+    () => (searchTerm
+      ? items.filter(((s) => matchesSearch(searchTerm, [s.section_name, s.section_path])))
+      : items),
+    [items, searchTerm],
+  );
 
   const hasFetched = useRef(false);
 
@@ -137,7 +150,14 @@ export const SectionListPage = ({ embedded = false }: Props) => {
         <div className="gng-toolbar-left">
           <div className="gng-search-wrapper">
             <i className="fa-solid fa-magnifying-glass" />
-            <input type="text" placeholder="Search sections..." className="gng-search-input" />
+            <input
+              type="text"
+              placeholder="Search sections..."
+              aria-label="Search sections by name or path"
+              className="gng-search-input"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
           </div>
         </div>
         <div className="gng-toolbar-right">
@@ -149,10 +169,11 @@ export const SectionListPage = ({ embedded = false }: Props) => {
 
       {/* Table */}
       <SectionTable
-        items={items}
-        total={total}
-        page={page}
-        totalPages={totalPages}
+        items={visibleItems}
+        total={isSearching ? visibleItems.length : total}
+        page={isSearching ? 1 : page}
+        totalPages={isSearching ? 1 : totalPages}
+        emptySubtitle={isSearching ? 'Try a different name or path.' : undefined}
         isLoading={isLoading}
         onEdit={handleOpenEdit}
         onDelete={setDeleteItem}

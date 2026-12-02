@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import { useAppDispatch } from '../../../core/hooks/useAppDispatch';
 import { useAppSelector } from '../../../core/hooks/useAppSelector';
 import { fetchReviewsThunk, deleteReviewThunk, clearError, setPage } from '../store/reviewSlice';
@@ -19,8 +19,13 @@ export const useReviews = () => {
   const isSubmitting = useAppSelector(selectReviewSubmitting);
   const error        = useAppSelector(selectReviewError);
 
+  const activeFilters = useRef<ReviewFilters>({});
+
   const fetch = useCallback(
-    (filters: ReviewFilters = {}) => dispatch(fetchReviewsThunk(filters)),
+    (filters: ReviewFilters = {}) => {
+      activeFilters.current = filters;
+      return dispatch(fetchReviewsThunk(filters));
+    },
     [dispatch],
   );
   const remove = useCallback(
@@ -28,8 +33,8 @@ export const useReviews = () => {
     [dispatch],
   );
   const changePage = useCallback(
-    (p: number) => { dispatch(setPage(p)); dispatch(fetchReviewsThunk({ page: p, limit })); },
-    [dispatch, limit],
+    (p: number) => { dispatch(setPage(p)); fetch({ ...activeFilters.current, page: p, limit }); },
+    [dispatch, fetch, limit],
   );
 
   return {

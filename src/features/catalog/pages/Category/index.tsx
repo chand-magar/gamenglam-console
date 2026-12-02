@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useCategories } from '../../hooks/useCategories';
 import { CategoryTable } from '../../components/CategoryTable';
 import { CategoryFormModal } from '../../components/CategoryFormModal';
@@ -9,12 +9,26 @@ const CategoryListPage = () => {
   const {
     items, total, page, totalPages,
     isLoading, isSubmitting, error,
-    fetch, create, update, remove, changePage, dismissError,
+    fetch, create, update, uploadImage, remove, changePage, dismissError,
   } = useCategories();
 
   const [modalOpen,  setModalOpen]  = useState(false);
   const [editItem,   setEditItem]   = useState<Category | null>(null);
   const [deleteItem, setDeleteItem] = useState<Category | null>(null);
+  const [search,     setSearch]     = useState('');
+
+  const searchTerm  = search.trim().toLowerCase();
+  const isSearching = searchTerm !== '';
+
+  // The categories API returns every record and has no search parameter.
+  const visibleItems = useMemo(
+    () => (searchTerm
+      ? items.filter((c) =>
+          c.category_name.toLowerCase().includes(searchTerm)
+          || c.slug.toLowerCase().includes(searchTerm))
+      : items),
+    [items, searchTerm],
+  );
 
   const hasFetched = useRef(false);
 
@@ -27,28 +41,31 @@ const CategoryListPage = () => {
   const handleOpenCreate = () => { setEditItem(null); setModalOpen(true); };
   const handleOpenEdit   = (item: Category) => { setEditItem(item); setModalOpen(true); };
 
-  const handleSubmit = async (values: CategoryFormValues) => {
-    if (editItem) {
-      await update(editItem.category_no, {
-        category_name: values.category_name,
-        slug:          values.slug,
-        details:       values.details,
-        parent_id:     values.parent_id,
-      });
-    } else {
-      await create({
-        category_name: values.category_name,
-        slug:          values.slug,
-        details:       values.details,
-        parent_id:     values.parent_id,
-      });
+  const handleSubmit = async (values: CategoryFormValues, pendingImage: File | null) => {
+    const payload = {
+      category_name: values.category_name,
+      slug:          values.slug,
+      details:       values.details,
+      parent_id:     values.parent_id,
+    };
+
+    try {
+      const saved = editItem
+        ? await update(editItem.category_id, payload).unwrap()
+        : await create(payload).unwrap();
+
+      if (pendingImage) {
+        await uploadImage(saved.category_id, pendingImage).unwrap();
+      }
+    } catch {
+      // The slice stores the error and the page alert displays it.
     }
     setModalOpen(false);
   };
 
   const handleDelete = async () => {
     if (!deleteItem) return;
-    await remove(deleteItem.category_no);
+    await remove(deleteItem.category_id);
     setDeleteItem(null);
   };
 
@@ -138,7 +155,10 @@ const CategoryListPage = () => {
             <input
               type="text"
               placeholder="Search categories..."
+              aria-label="Search categories by name or slug"
               className="gng-search-input"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
             />
           </div>
         </div>
@@ -154,10 +174,11 @@ const CategoryListPage = () => {
 
       {/* Table */}
       <CategoryTable
-        items={items}
-        total={total}
-        page={page}
-        totalPages={totalPages}
+        items={visibleItems}
+        total={isSearching ? visibleItems.length : total}
+        page={isSearching ? 1 : page}
+        totalPages={isSearching ? 1 : totalPages}
+        emptySubtitle={isSearching ? 'Try a different name or slug.' : undefined}
         isLoading={isLoading}
         onEdit={handleOpenEdit}
         onDelete={setDeleteItem}

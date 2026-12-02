@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useAttributes } from '../../hooks/useAttributes';
 import { useCategories } from '../../hooks/useCategories';
 import { AttributeTable } from '../../components/AttributeTable';
@@ -18,6 +18,24 @@ const AttributeListPage = () => {
   const [modalOpen,  setModalOpen]  = useState(false);
   const [editItem,   setEditItem]   = useState<Attribute | null>(null);
   const [deleteItem, setDeleteItem] = useState<Attribute | null>(null);
+  const [search,     setSearch]     = useState('');
+
+  const searchTerm  = search.trim().toLowerCase();
+  const isSearching = searchTerm !== '';
+
+  // The attributes API returns every record and has no search parameter.
+  const visibleItems = useMemo(() => {
+    if (!searchTerm) return items;
+
+    const categoryNames = new Map(
+      categories.map((c) => [c.category_id, c.category_name.toLowerCase()]),
+    );
+
+    return items.filter((a) =>
+      a.attribute_name.toLowerCase().includes(searchTerm)
+      || a.code.toLowerCase().includes(searchTerm)
+      || (a.category_id && categoryNames.get(a.category_id)?.includes(searchTerm)));
+  }, [items, categories, searchTerm]);
 
   const hasFetched = useRef(false);
 
@@ -156,7 +174,10 @@ const AttributeListPage = () => {
             <input
               type="text"
               placeholder="Search attributes..."
+              aria-label="Search attributes by name, code or category"
               className="gng-search-input"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
             />
           </div>
         </div>
@@ -172,11 +193,12 @@ const AttributeListPage = () => {
 
       {/* Table */}
       <AttributeTable
-        items={items}
+        items={visibleItems}
         categories={categories}
-        total={total}
-        page={page}
-        totalPages={totalPages}
+        total={isSearching ? visibleItems.length : total}
+        page={isSearching ? 1 : page}
+        totalPages={isSearching ? 1 : totalPages}
+        emptySubtitle={isSearching ? 'Try a different name, code or category.' : undefined}
         isLoading={isLoading}
         onEdit={handleOpenEdit}
         onDelete={setDeleteItem}

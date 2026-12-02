@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import { useAppDispatch } from '../../../core/hooks/useAppDispatch';
 import { useAppSelector } from '../../../core/hooks/useAppSelector';
 import {
@@ -29,8 +29,13 @@ export const useOrders = () => {
   const isSubmitting    = useAppSelector(selectOrderSubmitting);
   const error           = useAppSelector(selectOrderError);
 
+  const activeFilters = useRef<OrderFilters>({});
+
   const fetch = useCallback(
-    (filters: OrderFilters = {}) => dispatch(fetchOrdersThunk(filters)),
+    (filters: OrderFilters = {}) => {
+      activeFilters.current = filters;
+      return dispatch(fetchOrdersThunk(filters));
+    },
     [dispatch],
   );
 
@@ -53,9 +58,9 @@ export const useOrders = () => {
   const changePage = useCallback(
     (p: number) => {
       dispatch(setOrderPage(p));
-      dispatch(fetchOrdersThunk({ page: p, limit }));
+      fetch({ ...activeFilters.current, page: p, limit });
     },
-    [dispatch, limit],
+    [dispatch, fetch, limit],
   );
 
   return {

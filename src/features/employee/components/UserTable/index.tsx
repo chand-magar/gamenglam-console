@@ -15,6 +15,7 @@ interface Props {
   onEdit:       (item: User) => void;
   onDelete:     (item: User) => void;
   onPageChange: (page: number) => void;
+  emptySubtitle?: string;
 }
 
 const STATUS_MAP: Record<string, { label: string; cls: string }> = {
@@ -26,6 +27,7 @@ const STATUS_MAP: Record<string, { label: string; cls: string }> = {
 export const UserTable = ({
   items, roles, total, page, totalPages, isLoading,
   onEdit, onDelete, onPageChange,
+  emptySubtitle = 'Add your first user to get started.',
 }: Props) => {
 
   const columns: Column<User>[] = [
@@ -141,7 +143,7 @@ export const UserTable = ({
       onPageChange={onPageChange}
       emptyIcon="fa-regular fa-user"
       emptyTitle="No users found"
-      emptySubtitle="Add your first user to get started."
+      emptySubtitle={emptySubtitle}
     />
   );
 };

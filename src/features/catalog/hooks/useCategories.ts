@@ -5,6 +5,7 @@ import {
   fetchCategoriesThunk,
   createCategoryThunk,
   updateCategoryThunk,
+  uploadCategoryImageThunk,
   deleteCategoryThunk,
   clearError,
   setPage,
@@ -49,13 +50,19 @@ export const useCategories = () => {
   );
 
   const update = useCallback(
-    (id: number, payload: UpdateCategoryPayload) =>
+    (id: string, payload: UpdateCategoryPayload) =>
       dispatch(updateCategoryThunk({ id, payload })),
     [dispatch],
   );
 
+  const uploadImage = useCallback(
+    (id: string, file: File) =>
+      dispatch(uploadCategoryImageThunk({ id, file })),
+    [dispatch],
+  );
+
   const remove = useCallback(
-    (id: number) => dispatch(deleteCategoryThunk(id)),
+    (id: string) => dispatch(deleteCategoryThunk(id)),
     [dispatch],
   );
 
@@ -70,7 +77,7 @@ export const useCategories = () => {
   return {
     items, total, page, limit, totalPages,
     isLoading, isSubmitting, error,
-    fetch, create, update, remove, changePage,
+    fetch, create, update, uploadImage, remove, changePage,
     dismissError: () => dispatch(clearError()),
   };
 };

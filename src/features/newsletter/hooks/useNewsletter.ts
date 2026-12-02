@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import { useAppDispatch } from '../../../core/hooks/useAppDispatch';
 import { useAppSelector } from '../../../core/hooks/useAppSelector';
 import {
@@ -32,8 +32,13 @@ export const useNewsletter = () => {
   const isSending    = useAppSelector(selectNewsletterSending);
   const error        = useAppSelector(selectNewsletterError);
 
+  const activeSubscriberFilters = useRef<SubscriberFilters>({});
+
   const fetchSubscribers = useCallback(
-    (filters: SubscriberFilters = {}) => dispatch(fetchSubscribersThunk(filters)),
+    (filters: SubscriberFilters = {}) => {
+      activeSubscriberFilters.current = filters;
+      return dispatch(fetchSubscribersThunk(filters));
+    },
     [dispatch],
   );
   const addSubscriber = useCallback(
@@ -53,8 +58,8 @@ export const useNewsletter = () => {
     [dispatch],
   );
   const changeSubscriberPage = useCallback(
-    (p: number) => dispatch(fetchSubscribersThunk({ page: p, limit: subscriberLimit })),
-    [dispatch, subscriberLimit],
+    (p: number) => fetchSubscribers({ ...activeSubscriberFilters.current, page: p, limit: subscriberLimit }),
+    [fetchSubscribers, subscriberLimit],
   );
 
   return {

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { useDebouncedCallback } from '../../../../core/hooks/useDebouncedCallback';
 import { useReviews } from '../../hooks/useReviews';
 import { ReviewTable } from '../../components/ReviewTable';
 import type { Review } from '../../../../domain/entities/Review';
@@ -34,15 +35,17 @@ const ReviewPage = () => {
   const applyFilters = (overrides: { search?: string; rating?: string }) => {
     const s = overrides.search  !== undefined ? overrides.search  : search;
     const r = overrides.rating  !== undefined ? overrides.rating  : rating;
-    fetch({ page: 1, limit: 10, search: s || undefined, rating: r ? Number(r) : undefined });
+    fetch({ page: 1, limit: 10, search: s.trim() || undefined, rating: r ? Number(r) : undefined });
   };
+  const debouncedApplyFilters = useDebouncedCallback(applyFilters);
 
   const handleSearch = (q: string) => {
     setSearch(q);
-    applyFilters({ search: q });
+    debouncedApplyFilters.run({ search: q });
   };
 
   const handleRating = (r: string) => {
+    debouncedApplyFilters.cancel();
     setRating(r);
     applyFilters({ rating: r });
   };
@@ -157,6 +160,7 @@ const ReviewPage = () => {
             ))}
           </select>
           <button type="button" className="gng-btn-secondary" onClick={() => {
+            debouncedApplyFilters.cancel();
             setSearch(''); setRating('');
             fetch({ page: 1, limit: 10 });
           }}>
@@ -174,6 +178,7 @@ const ReviewPage = () => {
         isLoading={isLoading}
         onDelete={setDeleteItem}
         onPageChange={changePage}
+        emptySubtitle={search.trim() || rating ? 'Try a different search or rating.' : undefined}
       />
 
       {/* Delete confirm */}

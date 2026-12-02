@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import { useAppDispatch } from '../../../core/hooks/useAppDispatch';
 import { useAppSelector } from '../../../core/hooks/useAppSelector';
 import {
@@ -22,8 +22,13 @@ export const useCoupons = () => {
   const isSubmitting = useAppSelector(selectCouponSubmitting);
   const error        = useAppSelector(selectCouponError);
 
+  const activeFilters = useRef<CouponFilters>({});
+
   const fetch = useCallback(
-    (filters: CouponFilters = {}) => dispatch(fetchCouponsThunk(filters)),
+    (filters: CouponFilters = {}) => {
+      activeFilters.current = filters;
+      return dispatch(fetchCouponsThunk(filters));
+    },
     [dispatch],
   );
   const create = useCallback(
@@ -39,8 +44,8 @@ export const useCoupons = () => {
     [dispatch],
   );
   const changePage = useCallback(
-    (p: number) => { dispatch(setPage(p)); dispatch(fetchCouponsThunk({ page: p, limit })); },
-    [dispatch, limit],
+    (p: number) => { dispatch(setPage(p)); fetch({ ...activeFilters.current, page: p, limit }); },
+    [dispatch, fetch, limit],
   );
 
   return {

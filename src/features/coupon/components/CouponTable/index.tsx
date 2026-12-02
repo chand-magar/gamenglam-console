@@ -12,6 +12,7 @@ interface Props {
   onEdit:       (item: Coupon) => void;
   onDelete:     (item: Coupon) => void;
   onPageChange: (page: number) => void;
+  emptySubtitle?: string;
 }
 
 const STATUS_MAP: Record<string, { label: string; cls: string; icon: string }> = {
@@ -38,6 +39,7 @@ const DiscountBadge = ({ type, value }: { type: string; value: number }) => (
 export const CouponTable = ({
   items, total, page, totalPages, isLoading,
   onEdit, onDelete, onPageChange,
+  emptySubtitle = 'Create your first coupon to get started.',
 }: Props) => {
 
   const columns: Column<Coupon>[] = [
@@ -134,7 +136,7 @@ export const CouponTable = ({
       onPageChange={onPageChange}
       emptyIcon="fa-solid fa-ticket"
       emptyTitle="No coupons found"
-      emptySubtitle="Create your first coupon to get started."
+      emptySubtitle={emptySubtitle}
     />
   );
 };

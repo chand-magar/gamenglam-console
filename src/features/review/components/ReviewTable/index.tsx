@@ -11,6 +11,7 @@ interface Props {
   isLoading:    boolean;
   onDelete:     (item: Review) => void;
   onPageChange: (page: number) => void;
+  emptySubtitle?: string;
 }
 
 const Stars = ({ rating }: { rating: number }) => (
@@ -27,6 +28,7 @@ const STATUS_MAP: Record<string, { label: string; cls: string; icon: string }> =
 
 export const ReviewTable = ({
   items, total, page, totalPages, isLoading, onDelete, onPageChange,
+  emptySubtitle = 'Customer reviews will appear here once submitted.',
 }: Props) => {
 
   const columns: Column<Review>[] = [
@@ -125,7 +127,7 @@ export const ReviewTable = ({
       onPageChange={onPageChange}
       emptyIcon="fa-solid fa-star"
       emptyTitle="No reviews found"
-      emptySubtitle="Customer reviews will appear here once submitted."
+      emptySubtitle={emptySubtitle}
     />
   );
 };

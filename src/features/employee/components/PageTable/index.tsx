@@ -14,6 +14,7 @@ interface Props {
   onEdit:       (item: Page) => void;
   onDelete:     (item: Page) => void;
   onPageChange: (page: number) => void;
+  emptySubtitle?: string;
 }
 
 const STATUS_MAP: Record<string, { label: string; cls: string }> = {
@@ -25,6 +26,7 @@ const STATUS_MAP: Record<string, { label: string; cls: string }> = {
 export const PageTable = ({
   items, sections, total, page, totalPages, isLoading,
   onEdit, onDelete, onPageChange,
+  emptySubtitle = 'Create your first page to get started.',
 }: Props) => {
 
   const columns: Column<Page>[] = [
@@ -126,7 +128,7 @@ export const PageTable = ({
       onPageChange={onPageChange}
       emptyIcon="fa-regular fa-file-lines"
       emptyTitle="No pages found"
-      emptySubtitle="Create your first page to get started."
+      emptySubtitle={emptySubtitle}
     />
   );
 };

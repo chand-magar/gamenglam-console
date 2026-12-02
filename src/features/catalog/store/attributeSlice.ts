@@ -147,7 +147,7 @@ const attributeSlice = createSlice({
       .addCase(updateAttributeThunk.fulfilled, (state, { payload }) => {
         state.isSubmitting = false;
         if (payload) {
-          const idx = state.items.findIndex((a) => a.attribute_no === payload.attribute_no);
+          const idx = state.items.findIndex((a) => a.attribute_id === payload.attribute_id);
           if (idx !== -1) state.items[idx] = payload;
         }
       })
